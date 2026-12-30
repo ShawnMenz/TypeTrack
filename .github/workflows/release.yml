@@ -29,7 +29,9 @@ jobs:
         run: |
           set -euo pipefail
           zsh Build.command --universal
-          lipo -verify_arch arm64 x86_64 TypeTrack.app/Contents/MacOS/TypeTrack
+          archs="$(lipo -archs TypeTrack.app/Contents/MacOS/TypeTrack)"
+          echo "Architectures: $archs"
+          [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
           ditto -c -k --norsrc --noextattr --keepParent TypeTrack.app TypeTrack-macOS-universal.zip
           ditto -x -k TypeTrack-macOS-universal.zip "$RUNNER_TEMP/verify"
           codesign --verify --deep --strict "$RUNNER_TEMP/verify/TypeTrack.app"
@@ -42,8 +44,10 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
           tag="v$version"
           test -s "Releases/$tag.md"
-          gh release create "$tag" TypeTrack-macOS-universal.zip SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "TypeTrack $version" --notes-file "Releases/$tag.md" --latest
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" TypeTrack-macOS-universal.zip SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --title "TypeTrack $version" --notes-file "Releases/$tag.md" --latest
+          fi
           gh release view "$tag" --json url,assets,isDraft,targetCommitish
           gh release download "$tag" --dir "$RUNNER_TEMP/check"
           cd "$RUNNER_TEMP/check"
