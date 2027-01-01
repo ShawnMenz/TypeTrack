@@ -11,6 +11,8 @@ enum UpgradeChecks {
         func rejects(_ name:String,_ block:() throws -> Void) {
             do { try block(); fatalError(name) } catch { count += 1 }
         }
+        try check(AppVersion.displayVersion("0.3.0",build:"77",development:false) == "0.3.0","stable hides internal build")
+        try check(AppVersion.displayVersion("0.3.0",build:"77",development:true) == "0.3.0 (77)","developer shows build")
         let fm = FileManager.default
         let testSite = root.appendingPathComponent("Test install")
         try fm.createDirectory(at:testSite,withIntermediateDirectories:true)

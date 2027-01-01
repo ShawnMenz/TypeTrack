@@ -15,7 +15,7 @@ Choose a LeetCode problem to open its [Typora](https://typora.io/) note and the 
 Requires **macOS 13+** and Typora. The universal ZIP supports Apple silicon and Intel. There is no Windows app in this release.
 
 1. Download **TypeTrack-macOS-universal.zip** from [Releases](https://github.com/ShawnMenz/TypeTrack/releases/latest). Extract it and move `TypeTrack.app` to Applications. The automatic source archives contain the code.
-2. Launch TypeTrack and choose a dedicated folder. The default is `~/Documents/TypeTrack`. Keep one copy of the app so macOS knows which copy handles links.
+2. Launch TypeTrack and choose a dedicated folder. The default is `~/Documents/TypeTrack_Notes`. Keep one copy of the app so macOS knows which copy handles links.
 3. Enter `283` and press **⌘ Return**. TypeTrack opens *Move Zeroes* in your browser and its note under `02 - Two Pointers` in Typora. Paste `283, 253, 1101` to import a batch. IDs, slugs and problem URLs work too.
 4. Save your solution in Typora. Use **Rate** on the bottom-left panel to schedule a review. Change today’s rating from the same menu or the button next to the problem on the home screen.
 5. Select **End problem** to return to the list. Click **Overview** or press **⌘D** to see due reviews, topic progress and practice history.

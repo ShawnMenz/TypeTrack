@@ -254,7 +254,7 @@ struct UpdatePane: View {
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             HStack {
-                Label("TypeTrack  \(AppVersion.current) (\(AppVersion.build))" + (AppVersion.development ? t(" · Development"," · 开发版") : t(" · Stable"," · 正式版")),systemImage:"arrow.triangle.2.circlepath").font(.headline)
+                Label("TypeTrack  " + AppVersion.display + (AppVersion.development ? t(" · Development"," · 开发版") : ""),systemImage:"arrow.triangle.2.circlepath").font(.headline)
                 Spacer()
                 if controller.busy { ProgressView().controlSize(.small) }
                 Button(t("Check for updates", "检查更新")) { controller.check() }

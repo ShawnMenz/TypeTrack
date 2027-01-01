@@ -15,7 +15,7 @@
 需要 **macOS 13 或更高版本**，并已安装 Typora。通用安装包支持 Apple 芯片和 Intel Mac。此版本暂未提供 Windows 应用。
 
 1. 在[发布页](https://github.com/ShawnMenz/TypeTrack/releases/latest)下载 **TypeTrack-macOS-universal.zip**，解压并将 `TypeTrack.app` 移到「应用程序」。GitHub 自动生成的 Source code 只包含源码。建议仅保留一份应用，避免系统打开其他副本。
-2. 首次启动时选择专用笔记目录，默认为 `~/Documents/TypeTrack`。可以直接输入路径。
+2. 首次启动时选择专用笔记目录，默认为 `~/Documents/TypeTrack_Notes`。可以直接输入路径。
 3. 输入 `283` 并按 **⌘ Return**。浏览器打开 Move Zeroes，Typora 打开 `02 - Two Pointers` 中的笔记。也可以粘贴 `283, 253, 1101` 批量导入，支持多行、题目短名和题目链接。
 4. 在 Typora 保存题解，点左下角「评分」安排复习。可以在原菜单或主界面对应题目的右侧按钮修改当天评分。
 5. 点「结束本题」返回列表。点主界面「总览」或按 **⌘D** 查看待复习题目、知识点进度和练习记录。

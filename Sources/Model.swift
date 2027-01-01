@@ -31,7 +31,7 @@ import AppKit
     @Published var query = "" {
         didSet { highlighted = nil; if !query.isEmpty { filter = .all } }
     }
-    private static var defaultPath: String { AppVersion.development ? "~/Documents/TypeTrack Dev" : "~/Documents/TypeTrack" }
+    private static var defaultPath: String { AppVersion.development ? "~/Documents/TypeTrack Dev" : "~/Documents/TypeTrack_Notes" }
     @Published var path = Model.defaultPath
     @Published var status = ""
     @Published var warning = ""

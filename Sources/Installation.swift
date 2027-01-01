@@ -9,6 +9,10 @@ struct AppVersion: Comparable, CustomStringConvertible {
     static var current: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.0"
     }
+    static func displayVersion(_ version: String, build: String, development: Bool) -> String {
+        development ? "\(version) (\(build))" : version
+    }
+    static var display: String { displayVersion(current, build:build, development:development) }
     init?(_ version: String) {
         let parts = version.split(separator:".", omittingEmptySubsequences:false)
         let parsed = parts.compactMap { Int($0) }

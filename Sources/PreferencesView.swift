@@ -85,7 +85,7 @@ private final class EditorState: ObservableObject {
                     }.buttonStyle(.link).foregroundStyle(.red)
                 } else {
                     Text(form.tab < 2 ? t("New notes and future ratings only.", "仅影响新笔记与之后的评分。") :
-                        (AppVersion.development ? t("Development","开发版") : "TypeTrack") + "  ·  \(AppVersion.current) (\(AppVersion.build))")
+                        (AppVersion.development ? t("Development","开发版") + "  ·  " : "") + AppVersion.display)
                         .foregroundStyle(.secondary).font(.system(size:13))
                 }
                 Spacer()

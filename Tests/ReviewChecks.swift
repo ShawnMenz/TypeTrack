@@ -26,6 +26,7 @@ enum ReviewChecks {
         try store.create(p)
         try store.create(b)
         let m = Model()
+        try check(m.path == "~/Documents/TypeTrack_Notes" && m.defaultRoot.lastPathComponent == "TypeTrack_Notes","notes default is home-relative and separate from the project")
         m.settings = Preferences()
         m.folder = store.root
         m.active = p

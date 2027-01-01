@@ -402,6 +402,12 @@ import SwiftUI
         add(menu, t("Settings…", "设置…"), 6, ",")
         menu.addItem(withTitle: t("Quit TypeTrack", "退出 TypeTrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
+    @objc private func showAbout(_ sender: Any?) {
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationVersion: AppVersion.current,
+            .version: AppVersion.development ? AppVersion.build : ""
+        ])
+    }
     private func setupMenus() {
         let t = model.t
         let bar = NSMenu()
@@ -412,7 +418,7 @@ import SwiftUI
             return menu
         }
         let app = submenu("TypeTrack")
-        app.addItem(withTitle: t("About TypeTrack", "关于 TypeTrack"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: t("About TypeTrack", "关于 TypeTrack"), action: #selector(showAbout(_:)), keyEquivalent: "").target = self
         add(app, t("Settings…", "设置…"), 6, ",")
         app.addItem(.separator())
         app.addItem(withTitle: t("Hide TypeTrack", "隐藏 TypeTrack"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
