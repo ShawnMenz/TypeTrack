@@ -8,12 +8,32 @@ struct ImportResult {
     var missingText = [Int]()
     var selected: Problem?
     func summary(_ lang: Language) -> String {
-        lang.pick("\(created) new, \(reused) existing, \(errors.count) failed.",
+        let summary = lang.pick("\(created) new, \(reused) existing, \(errors.count) failed.",
                   "新增 \(created) 道，已有 \(reused) 道，失败 \(errors.count) 道。")
+        return summary + (missingText.isEmpty ? "" : lang.pick(" \(missingText.count) missing statements.", " 缺少 \(missingText.count) 份题面。"))
     }
 }
 
 extension Notebook {
+    static let statementMarkers = ["## Problem\n\nProblem statement unavailable.", "## 题目描述\n\n暂时无法获取题面。"]
+    static func hasMissingStatement(_ text:String) -> Bool {
+        statementMarkers.contains { text.contains($0 + "\n") }
+    }
+    func fillMissing(_ p:Problem, fetch:(Problem,Language) async throws -> String? = Statement.fetch) async throws -> Bool {
+        guard settings.online else { return false }
+        let before = try savedNote(p)
+        guard let marker = Self.statementMarkers.first(where: { before.components(separatedBy:$0+"\n").count == 2 && before.components(separatedBy:$0).count == 2 }),
+              let value = try await fetch(p,settings.notes), !value.isEmpty else { return false }
+        try Task.checkCancellation()
+        let replacement = String(marker.prefix(while:{!$0.isNewline})) + "\n\n" + value
+        let url = location(p)
+        guard try savedNote(p) == before else {
+            throw ProblemError("Note changed while fetching. Retry after saving.", "获取期间笔记已修改，请保存后重试。")
+        }
+        try Data(before.replacingOccurrences(of:marker,with:replacement).utf8).write(to:url,options:.atomic)
+        return true
+    }
+
     func runBatch(_ raw: String, catalog: Catalog, online: Bool,
                   report: @escaping @MainActor (String) -> Void = { _ in },
                   fetch: (String) async throws -> Problem = LeetCode.fetch,
@@ -48,6 +68,10 @@ extension Notebook {
                 if let old = notes.first(where: { $0.id == p.id || $0.slug == p.slug }) {
                     result.reused += 1
                     result.selected = old
+                    if online && settings.online && settings.includeStatement,
+                       let text = try? savedNote(old),
+                       Self.hasMissingStatement(text),
+                       !result.missingText.contains(old.id) { result.missingText.append(old.id) }
                 } else {
                     var statement: String?
                     if online && settings.online && settings.includeStatement {

@@ -45,10 +45,10 @@ enum Statement {
         "blockquote","table","thead","tbody","tr","td","th","h1","h2","h3","h4","h5","h6","u","s","del","br","hr"]
     private static let markup = try! NSRegularExpression(pattern: #"(?is)<(/?)([a-z][a-z0-9]*)\b([^<>]*)>"#)
     private static let attr = try! NSRegularExpression(pattern: #"(?i)(?:^|\s)(src|href)\s*=\s*["']([^"'<> ]+)["']"#)
-    private static func address(_ raw: String, image: Bool) -> String? {
+    private static func imageAddress(_ raw: String) -> String? {
         let str = raw as NSString
         guard let m = attr.firstMatch(in: raw, range: NSRange(location: 0, length: str.length)),
-              str.substring(with: m.range(at:1)).lowercased() == (image ? "src" : "href") else { return nil }
+              str.substring(with: m.range(at:1)).lowercased() == "src" else { return nil }
         let value = str.substring(with: m.range(at: 2)).replacingOccurrences(of: "&amp;", with: "&")
         guard let url = URL(string: value, relativeTo: URL(string:"https://leetcode.com/"))?.absoluteURL,
               url.scheme == "https", let host = url.host?.lowercased(), url.user == nil, url.password == nil,
@@ -74,12 +74,8 @@ enum Statement {
             let attrs = raw.substring(with: m.range(at:3))
             if tags.contains(name) {
                 body += closing ? "</\(name)>" : "<\(name)>"
-            } else if name == "img", !closing, let src = address(attrs, image: true) {
+            } else if name == "img", !closing, let src = imageAddress(attrs) {
                 body += "<img src=\"\(src)\" alt=\"LeetCode\" />"
-            } else if name == "a" {
-                if closing { body += "</a>" }
-                else if let href = address(attrs, image: false) { body += "<a href=\"\(href)\">" }
-                else { body += "<a>" }
             }
         }
         appendText(raw.substring(from: end))

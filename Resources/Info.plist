@@ -5,15 +5,22 @@
     <key>CFBundleDisplayName</key><string>TypeTrack</string>
     <key>CFBundleIdentifier</key><string>local.typetrack.TyporaCompanion</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>CFBundleVersion</key><string>8</string>
     <key>CFBundleExecutable</key><string>TypeTrack</string>
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSAppleEventsUsageDescription</key><string>Open and arrange a dedicated LeetCode window and close the practice tab when you finish.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Store Markdown notes, the dashboard and review history in your selected folder.</string>
+    <key>NSServices</key><array><dict>
+        <key>NSMenuItem</key><dict><key>default</key><string>Ask TypeTrack AI</string></dict>
+        <key>NSPortName</key><string>TypeTrack</string>
+        <key>NSMessage</key><string>askSelection</string>
+        <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+    </dict></array>
     <key>CFBundleURLTypes</key><array><dict>
         <key>CFBundleTypeRole</key><string>Viewer</string>
         <key>CFBundleURLName</key><string>local.typetrack.actions</string>

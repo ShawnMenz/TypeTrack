@@ -1,1 +1,2 @@
 "NSDocumentsFolderUsageDescription" = "Store Markdown notes, the dashboard and review history in your selected folder.";
+"NSAppleEventsUsageDescription" = "Open and arrange a dedicated LeetCode window and close the practice tab when you finish.";

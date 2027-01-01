@@ -4,9 +4,6 @@ enum Language: String, Codable, CaseIterable, Identifiable {
     case en, zh
     var id: String { rawValue }
     var name: String { self == .en ? "English" : "简体中文" }
-    static var system: Language {
-        Locale.preferredLanguages.first?.hasPrefix("zh") == true ? .zh : .en
-    }
     func pick(_ english: String, _ chinese: String) -> String { self == .zh ? chinese : english }
     func difficulty(_ s: String) -> String {
         pick(s, ["Easy":"简单", "Medium":"中等", "Hard":"困难"][s] ?? s)
@@ -24,6 +21,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         }
     }
     func message(_ error: Error) -> String {
+        if let e = error as? ModelAccessError { return e.message(self) }
         if let e = error as? ProblemError { return pick(e.message, e.chinese) }
         return error.localizedDescription
     }
@@ -41,18 +39,40 @@ struct Intervals: Codable, Equatable {
 }
 
 struct Preferences: Codable, Equatable {
-    var language: Language = .system
+    var language: Language = .en
     var noteLanguage: Language? = nil
     var notes: Language { noteLanguage ?? language }
     var intervals = Intervals()
     var online = true
     var includeStatement = false
+    var chinaSite: Bool?
+    var companion: Companion?
+    var live: Companion { companion ?? Companion() }
     var english: String?
     var chinese: String?
     static let key = "TypeTrackSettings.v2"
     static func load(_ store: UserDefaults = .standard) -> Preferences {
-        if let data = store.data(forKey: key), let saved = try? JSONDecoder().decode(Self.self, from: data),
-           saved.intervals.valid { return saved }
+        if let raw = store.object(forKey:key) {
+            if let data = raw as? Data, var saved = try? JSONDecoder().decode(Self.self,from:data),
+               saved.intervals.valid {
+                saved.companion?.ai.migrateModels()
+                if (try? saved.live.validate()) != nil,
+                   ["⌥","⌃⌥","⇧⌥"].contains(saved.live.modifier),
+                   saved.live.shortcuts.allSatisfy({ $0.isEmpty || HotKeys.choices.contains($0) }) {
+                    return saved
+                }
+            }
+            // Invalid preferences are not a first launch. Preserve the original before future saves.
+            if store.object(forKey:key+".backup") == nil { store.set(raw,forKey:key+".backup") }
+            store.set(true,forKey:key+".recovery")
+            var safe = Self()
+            var live = Companion()
+            live.ai.keepHistory = false
+            live.ai.includeNote = false
+            safe.companion = live
+            safe.online = false
+            return safe
+        }
         var initial = Self()
         initial.online = store.object(forKey: "online") as? Bool ?? true
         return initial
@@ -61,9 +81,10 @@ struct Preferences: Codable, Equatable {
         guard intervals.valid else { throw ProblemError("Enter 1–3650 days for each rating.", "每档请填写 1 至 3650 天。") }
         for lang in Language.allCases { try NoteTemplate.validate(template(lang)) }
         store.set(try JSONEncoder().encode(self), forKey: Self.key)
+        store.removeObject(forKey:Self.key+".recovery")
     }
     func template(_ lang: Language) -> String {
-        (lang == .zh ? chinese : english) ?? NoteTemplate.standard(lang)
+        NoteTemplate.removingTemplateLinks((lang == .zh ? chinese : english) ?? NoteTemplate.standard(lang))
     }
     mutating func setTemplate(_ text: String, for lang: Language) {
         let value = text == NoteTemplate.standard(lang) ? nil : text
@@ -72,13 +93,22 @@ struct Preferences: Codable, Equatable {
 }
 
 enum NoteTemplate {
-    static let fields = ["id","title","slug","difficulty","topic","tags","date","url","review_url","hub_url","statement","python"]
+    static let fields = ["id","title","slug","difficulty","topic","tags","date","statement","python"]
+    // Older templates remain editable. Retire generated actions without touching
+    // arbitrary Markdown links or interpreting tokens in the learner's code.
+    private static let legacyFields = ["url","review_url","ask_url","end_url","hub_url"]
+    static func removingTemplateLinks(_ text: String) -> String {
+        let placeholders = #"\{\{(?:url|review_url|ask_url|end_url|hub_url)\}\}"#
+        return text.replacingOccurrences(of: #"(?:[ \t]*·[ \t]*)?\[[^\]\n]*\]\("# + placeholders + #"\)"#,
+                                         with:"",options:.regularExpression)
+            .replacingOccurrences(of:placeholders,with:"",options:.regularExpression)
+    }
     static func standard(_ lang: Language) -> String {
         let t = lang.pick
         return """
         # {{id}}. {{title}}
 
-        **{{difficulty}}**  ·  [LeetCode]({{url}})  ·  [\(t("Log practice", "记录练习"))]({{review_url}})  ·  [\(t("Dashboard", "返回总览"))]({{hub_url}})
+        **{{difficulty}}**
 
         {{tags}}
 
@@ -109,7 +139,7 @@ enum NoteTemplate {
         let source = text as NSString
         for match in token.matches(in: text, range: NSRange(location: 0, length: source.length)) {
             let name = source.substring(with: match.range(at: 1))
-            guard fields.contains(name) else {
+            guard fields.contains(name) || legacyFields.contains(name) else {
                 throw ProblemError("Unknown template field {{\(name)}}.", "未知模板变量 {{\(name)}}。")
             }
         }
@@ -123,15 +153,13 @@ enum NoteTemplate {
             ?? t("# Write your Python solution here.", "# 在这里写 Python 题解")
         var section = ""
         if settings.includeStatement && settings.online {
-            let fallback = t("Statement unavailable. [Open on LeetCode](\(p.url))",
-                             "暂时无法获取题面。[查看原题](\(p.url))")
+            let fallback = t("Problem statement unavailable.", "暂时无法获取题面。")
             section = "## " + t("Problem", "题目描述") + "\n\n" + (statement ?? fallback) + "\n\n"
         }
-        let hub = "../00%20-%20LeetCode%20Hub.md"
         let values = ["id": String(p.id), "title": p.safeTitle, "slug": p.slug,
                       "difficulty": lang.difficulty(p.difficulty), "topic": lang.topic(p.topic),
-                      "tags": p.tags.map { "`\($0)`" }.joined(separator: "  "), "date": date, "url": p.url,
-                      "review_url": p.action, "hub_url": hub, "statement": section, "python": code]
+                      "tags": p.tags.map { "`\($0)`" }.joined(separator: "  "), "date": date,
+                      "statement": section, "python": code]
         // Substitute only tokens in the template, never tokens inside inserted content.
         let body = NSMutableString(string: text)
         for m in token.matches(in: text, range: NSRange(location: 0, length: body.length)).reversed() {
@@ -140,10 +168,6 @@ enum NoteTemplate {
         }
         var result = body as String
         if !text.contains("{{statement}}"), !section.isEmpty { result += "\n\n" + section }
-        var links = [String]()
-        if !text.contains("{{review_url}}") { links.append("[\(t("Log practice", "记录练习"))](\(p.action))") }
-        if !text.contains("{{hub_url}}") { links.append("[\(t("Dashboard", "返回总览"))](\(hub))") }
-        if !links.isEmpty { result += "\n\n" + links.joined(separator: " · ") }
         return result.trimmingCharacters(in: .newlines) + "\n"
     }
 }

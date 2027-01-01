@@ -28,14 +28,27 @@ jobs:
       - name: Build macOS universal app and verify archive
         run: |
           set -euo pipefail
-          zsh Build.command --universal
+          TYPETRACK_RELEASE=1 zsh Build.command --universal
+          info=TypeTrack.app/Contents/Info.plist
+          test "$(plutil -extract CFBundleIdentifier raw "$info")" = local.typetrack.TyporaCompanion
+          if plutil -extract TypeTrackDevelopment raw "$info" >/dev/null 2>&1; then
+            echo "Refusing to publish a development build" >&2
+            exit 1
+          fi
           archs="$(lipo -archs TypeTrack.app/Contents/MacOS/TypeTrack)"
           echo "Architectures: $archs"
           [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
           ditto -c -k --norsrc --noextattr --keepParent TypeTrack.app TypeTrack-macOS-universal.zip
           ditto -x -k TypeTrack-macOS-universal.zip "$RUNNER_TEMP/verify"
           codesign --verify --deep --strict "$RUNNER_TEMP/verify/TypeTrack.app"
-          shasum -a 256 TypeTrack-macOS-universal.zip > SHA256SUMS.txt
+          mkdir -p "$RUNNER_TEMP/pkgroot"
+          ditto TypeTrack.app "$RUNNER_TEMP/pkgroot/TypeTrack.app"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          pkgbuild --root "$RUNNER_TEMP/pkgroot" --component-plist Resources/Installer.plist \
+            --identifier local.typetrack.TyporaCompanion.installer --version "$version" \
+            --install-location /Applications TypeTrack-macOS-universal.pkg
+          pkgutil --payload-files TypeTrack-macOS-universal.pkg | grep 'TypeTrack.app/Contents/MacOS/TypeTrack$'
+          shasum -a 256 TypeTrack-macOS-universal.zip TypeTrack-macOS-universal.pkg > SHA256SUMS.txt
       - name: Publish GitHub Release and verify downloads
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +58,7 @@ jobs:
           tag="v$version"
           test -s "Releases/$tag.md"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" TypeTrack-macOS-universal.zip SHA256SUMS.txt \
+            gh release create "$tag" TypeTrack-macOS-universal.zip TypeTrack-macOS-universal.pkg SHA256SUMS.txt \
               --target "$GITHUB_SHA" --title "TypeTrack $version" --notes-file "Releases/$tag.md" --latest
           fi
           gh release view "$tag" --json url,assets,isDraft,targetCommitish

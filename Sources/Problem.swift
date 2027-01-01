@@ -65,13 +65,37 @@ struct Problem: Equatable, Identifiable {
         return s
     }
     static func inputs(_ text: String) -> [String] {
-        text.components(separatedBy: CharacterSet(charactersIn: ",，;；\n\r\t"))
+        // A comma in ?tags=array,1 belongs to the URL, not to the list.
+        var normalized = ""
+        var token = ""
+        for c in text {
+            if c.isWhitespace || "，；;".contains(c) || (c == "," && !token.contains("?") && !token.contains("#/")) {
+                token = ""
+            } else {
+                if c == "," && token.contains("://") { normalized += "%2C"; continue }
+                token.append(c)
+            }
+            normalized.append(c)
+        }
+        return normalized.components(separatedBy: CharacterSet(charactersIn: ",，;；\n\r\t"))
             .flatMap { part -> [String] in
                 let tokens = part.split(whereSeparator: \.isWhitespace).map(String.init)
-                if tokens.allSatisfy({ Int($0) != nil || $0.hasPrefix("https://") }) { return tokens }
-                return [part.trimmingCharacters(in: .whitespaces)]
+                if tokens.allSatisfy({ Int($0) != nil || $0.hasPrefix("https://") || $0.hasPrefix("http://") }) { return tokens }
+                return [part.trimmingCharacters(in:.whitespaces)]
             }.filter { !$0.isEmpty }
     }
+    func includes(_ term:String,normalized:String? = nil) -> Bool {
+        let key = term.lowercased()
+        let slugKey = normalized ?? (try? Self.key(key)) ?? key
+        if matches(slugKey) || label.lowercased().contains(key) || slug.contains(slugKey)
+            || Language.zh.topic(topic).contains(key) || Topic.names[topic].lowercased().contains(key) { return true }
+        let aliases = ["双指针":"two-pointers","前缀和":"prefix-sum","哈希表":"hash-table","哈希":"hash-table",
+                       "优先队列":"heap-priority-queue","堆":"heap-priority-queue","滑动窗口":"sliding-window",
+                       "单调栈":"monotonic-stack","递归":"recursion","排序":"sorting","并查集":"union-find",
+                       "数组":"array","字符串":"string","贪心":"greedy","二分":"binary-search","链表":"linked-list"]
+        return tags.contains { $0.contains(aliases[key] ?? slugKey) }
+    }
+    func address(china:Bool) -> String { china ? "https://leetcode.cn/problems/\(slug)/" : url }
     func matches(_ key: String) -> Bool { key == slug || key == String(id) }
 }
 
