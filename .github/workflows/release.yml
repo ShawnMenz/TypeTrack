@@ -60,25 +60,6 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" TypeTrack-macOS-universal.zip TypeTrack-macOS-universal.pkg SHA256SUMS.txt \
               --target "$GITHUB_SHA" --title "TypeTrack $version" --notes-file "Releases/$tag.md" --latest
-          elif [[ "$tag" == v0.3.0 && "$(jq -r '.before // empty' "$GITHUB_EVENT_PATH")" == "01d43d4a47bc25bef12398255909555b6fb95634" ]]; then
-            # One-time UI correction for 0.3.0. Keep the original Git tag intact.
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "01d43d4a47bc25bef12398255909555b6fb95634"
-            old="$RUNNER_TEMP/original"
-            mkdir -p "$old"
-            gh release download "$tag" --dir "$old"
-            (cd "$old" && shasum -a 256 -c SHA256SUMS.txt)
-            gh release view "$tag" --json body --jq .body > "$old/notes.md"
-            files=(TypeTrack-macOS-universal.zip TypeTrack-macOS-universal.pkg SHA256SUMS.txt)
-            rollback() {
-              cd "$GITHUB_WORKSPACE"
-              gh release upload "$tag" "$old/TypeTrack-macOS-universal.zip" "$old/TypeTrack-macOS-universal.pkg" "$old/SHA256SUMS.txt" --clobber
-              gh release edit "$tag" --notes-file "$old/notes.md"
-            }
-            trap rollback ERR
-            sed "s|/blob/$tag/|/blob/$GITHUB_SHA/|g" "Releases/$tag.md" > "$RUNNER_TEMP/notes.md"
-            printf '\n[Source for these downloads · 本次下载对应的源代码](https://github.com/%s/tree/%s)\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
-            gh release upload "$tag" "${files[@]}" --clobber
-            gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release view "$tag" --json url,assets,isDraft,targetCommitish
           gh release download "$tag" --dir "$RUNNER_TEMP/check"
